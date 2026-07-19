@@ -6,13 +6,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Camera, RefreshCw, AlertCircle, Video, CameraOff, Play, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CapturedPhoto } from '../types';
+import { CapturedPhoto, PhotoFilter } from '../types';
 
 interface CameraViewProps {
   onPhotosCaptured: (photos: CapturedPhoto[]) => void;
+  initialFilter?: PhotoFilter;
 }
 
-export default function CameraView({ onPhotosCaptured }: CameraViewProps) {
+export default function CameraView({ onPhotosCaptured, initialFilter = 'normal' }: CameraViewProps) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [permissionError, setPermissionError] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -319,13 +320,24 @@ export default function CameraView({ onPhotosCaptured }: CameraViewProps) {
         )}
 
         {/* Live Camera Feed */}
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          muted
-          className={`w-full h-full object-cover scale-x-[-1] z-10 ${isShooting ? 'brightness-105 contrast-[1.02]' : ''}`}
-        />
+        {(() => {
+          let videoFilterClass = '';
+          if (initialFilter === 'grayscale') videoFilterClass = 'grayscale brightness-[1.02] contrast-[1.05]';
+          if (initialFilter === 'sepia') videoFilterClass = 'sepia contrast-[0.95] brightness-[0.95]';
+          if (initialFilter === 'vintage') videoFilterClass = 'sepia-[0.45] contrast-[1.15] brightness-[0.90] saturate-[0.85] -hue-rotate-15';
+          if (initialFilter === 'bright') videoFilterClass = 'brightness-[1.12] contrast-[1.03] saturate-[1.02]';
+          if (initialFilter === 'warm') videoFilterClass = 'sepia-[0.15] saturate-[1.15] brightness-[1.04]';
+          
+          return (
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className={`w-full h-full object-cover scale-x-[-1] z-10 transition-all duration-300 ${videoFilterClass} ${isShooting ? 'brightness-[1.05] contrast-[1.02]' : ''}`}
+            />
+          );
+        })()}
 
         {/* Shot overlay and countdown */}
         {isShooting && (

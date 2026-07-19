@@ -6,17 +6,29 @@
 import { useState } from 'react';
 import { Camera, Sparkles, Image, Check, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CapturedPhoto } from './types';
+import { CapturedPhoto, FrameLayout, PhotoFilter } from './types';
+import BoothSetup from './components/BoothSetup';
 import CameraView from './components/CameraView';
 import PhotoSelector from './components/PhotoSelector';
 import FrameEditor from './components/FrameEditor';
 
-type AppStep = 'capture' | 'select' | 'edit';
+type AppStep = 'setup' | 'capture' | 'select' | 'edit';
 
 export default function App() {
-  const [step, setStep] = useState<AppStep>('capture');
+  const [step, setStep] = useState<AppStep>('setup');
   const [capturedPhotos, setCapturedPhotos] = useState<CapturedPhoto[]>([]);
   const [selectedPhotos, setSelectedPhotos] = useState<CapturedPhoto[]>([]);
+  const [layout, setLayout] = useState<FrameLayout>('1x4');
+  const [themeId, setThemeId] = useState<string>('white');
+  const [filter, setFilter] = useState<PhotoFilter>('normal');
+
+  // Setup completes
+  const handleSetupComplete = (config: { layout: FrameLayout; themeId: string; filter: PhotoFilter }) => {
+    setLayout(config.layout);
+    setThemeId(config.themeId);
+    setFilter(config.filter);
+    setStep('capture');
+  };
 
   // Camera capture completes
   const handlePhotosCaptured = (photos: CapturedPhoto[]) => {
@@ -43,7 +55,7 @@ export default function App() {
     });
     setCapturedPhotos([]);
     setSelectedPhotos([]);
-    setStep('capture');
+    setStep('setup');
   };
 
   return (
@@ -59,28 +71,45 @@ export default function App() {
             </div>
             <div>
               <h1 className="font-display font-bold text-lg text-zinc-900 tracking-tight leading-none flex items-center gap-1.5">
-                인생네컷 포토부스 <span className="text-[10px] font-mono font-normal border border-zinc-200 px-1.5 py-0.5 rounded-md text-zinc-400 bg-zinc-50">v1.2</span>
+                인생네컷 포토부스 <span className="text-[10px] font-mono font-normal border border-zinc-200 px-1.5 py-0.5 rounded-md text-zinc-400 bg-zinc-50">v1.3</span>
               </h1>
               <p className="text-[10px] text-zinc-400 mt-1">Life Four-Cut Live Video Booth</p>
             </div>
           </div>
 
           {/* Stepper progress indicator */}
-          <nav className="flex items-center gap-1 bg-zinc-100 border border-zinc-200 p-1 rounded-full text-xs font-semibold text-zinc-500 select-none">
-            <div className={`px-3 py-1 rounded-full flex items-center gap-1 transition-all ${
+          <nav className="flex items-center gap-1 bg-zinc-100 border border-zinc-200 p-1 rounded-full text-[10px] sm:text-xs font-semibold text-zinc-500 select-none overflow-x-auto max-w-full">
+            <div className={`px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 transition-all ${
+              step === 'setup' 
+                ? 'bg-white text-rose-500 shadow-sm font-bold' 
+                : 'text-zinc-500 cursor-pointer'
+            }`}
+              onClick={() => {
+                if (step !== 'setup') setStep('setup');
+              }}
+            >
+              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] ${
+                step === 'setup' ? 'bg-rose-500 text-white' : 'bg-zinc-200 text-zinc-400'
+              }`}>1</span>
+              <span>설정하기</span>
+            </div>
+            
+            <ChevronRight className="w-3 h-3 text-zinc-300 shrink-0" />
+
+            <div className={`px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 transition-all ${
               step === 'capture' 
                 ? 'bg-white text-rose-500 shadow-sm font-bold' 
-                : 'text-zinc-500'
+                : 'text-zinc-400'
             }`}>
-              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
+              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] ${
                 step === 'capture' ? 'bg-rose-500 text-white' : 'bg-zinc-200 text-zinc-400'
-              }`}>1</span>
+              }`}>2</span>
               <span>촬영하기</span>
             </div>
             
-            <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
+            <ChevronRight className="w-3 h-3 text-zinc-300 shrink-0" />
 
-            <div className={`px-3 py-1 rounded-full flex items-center gap-1 transition-all ${
+            <div className={`px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 transition-all ${
               step === 'select' 
                 ? 'bg-white text-rose-500 shadow-sm font-bold' 
                 : capturedPhotos.length > 0 
@@ -89,15 +118,15 @@ export default function App() {
             }`}
               onClick={() => capturedPhotos.length > 0 && setStep('select')}
             >
-              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
+              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] ${
                 step === 'select' ? 'bg-rose-500 text-white' : 'bg-zinc-200 text-zinc-400'
-              }`}>2</span>
+              }`}>3</span>
               <span>선택하기</span>
             </div>
 
-            <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
+            <ChevronRight className="w-3 h-3 text-zinc-300 shrink-0" />
 
-            <div className={`px-3 py-1 rounded-full flex items-center gap-1 transition-all ${
+            <div className={`px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 transition-all ${
               step === 'edit' 
                 ? 'bg-white text-rose-500 shadow-sm font-bold' 
                 : selectedPhotos.length === 4 
@@ -106,10 +135,10 @@ export default function App() {
             }`}
               onClick={() => selectedPhotos.length === 4 && setStep('edit')}
             >
-              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
+              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] ${
                 step === 'edit' ? 'bg-rose-500 text-white' : 'bg-zinc-200 text-zinc-400'
-              }`}>3</span>
-              <span>프레임 꾸미기</span>
+              }`}>4</span>
+              <span>꾸미기</span>
             </div>
           </nav>
         </div>
@@ -118,6 +147,19 @@ export default function App() {
       {/* Main Flow Section */}
       <main className="flex-1 w-full bg-neutral-50 flex items-center justify-center">
         <AnimatePresence mode="wait">
+          {step === 'setup' && (
+            <motion.div
+              key="step-setup"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3 }}
+              className="w-full"
+            >
+              <BoothSetup onComplete={handleSetupComplete} />
+            </motion.div>
+          )}
+
           {step === 'capture' && (
             <motion.div
               key="step-capture"
@@ -127,7 +169,10 @@ export default function App() {
               transition={{ duration: 0.3 }}
               className="w-full"
             >
-              <CameraView onPhotosCaptured={handlePhotosCaptured} />
+              <CameraView 
+                onPhotosCaptured={handlePhotosCaptured} 
+                initialFilter={filter}
+              />
             </motion.div>
           )}
 
@@ -161,6 +206,9 @@ export default function App() {
                 selectedPhotos={selectedPhotos}
                 onBack={handleBackToSelection}
                 onReset={handleReset}
+                initialLayout={layout}
+                initialThemeId={themeId}
+                initialFilter={filter}
               />
             </motion.div>
           )}

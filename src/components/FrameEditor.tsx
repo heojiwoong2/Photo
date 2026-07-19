@@ -12,6 +12,9 @@ interface FrameEditorProps {
   selectedPhotos: CapturedPhoto[];
   onBack: () => void;
   onReset: () => void;
+  initialLayout?: FrameLayout;
+  initialThemeId?: string;
+  initialFilter?: PhotoFilter;
 }
 
 const FRAME_THEMES: FrameTheme[] = [
@@ -31,6 +34,35 @@ const STICKER_LIST = [
   '💡', '🍕', '🍰', '🍿', '👽', '🌈', '🍭', '🎀'
 ];
 
+// Virtual props categorised for the accessory section
+const VIRTUAL_PROPS = {
+  glasses: ['🕶️', '👓', '🥽', '🥸', '🥽', '❤️‍🔥', '👁️'],
+  hair: ['👑', '🎀', '🎩', '👒', '🎓', '🧢', '🧑‍🎄', '🥳', '👼', '👰‍♀️'],
+  ears: ['🐱', '🐰', '🐶', '🦊', '🐻', '🐯', '🦁', '🐼', '🐨', '🐷', '🐸', '🐹'],
+  fun: ['🪄', '🎈', '📷', '🧸', '🌹', '💐', '🍕', '🍦', '🍩', '🍭', '🍷', '🎤', '💵', '🎁', '✨', '💖', '🌟', '🍀']
+};
+
+const TEXT_FONTS = [
+  { id: 'Do Hyeon', name: '도현체', class: 'font-dohyeon' },
+  { id: 'Gamja Flower', name: '감자꽃체', class: 'font-gamja' },
+  { id: 'Jua', name: '주아체', class: 'font-jua' },
+  { id: 'Nanum Pen Script', name: '나눔펜체', class: 'font-nanumpen' },
+  { id: 'Nanum Gothic', name: '나눔고딕', class: 'font-nanumgothic' },
+  { id: 'Song Myung', name: '송명체', class: 'font-songmyung' },
+];
+
+const TEXT_COLORS = [
+  { name: '레드', value: '#ef4444' },
+  { name: '핑크', value: '#ec4899' },
+  { name: '오렌지', value: '#f97316' },
+  { name: '옐로우', value: '#eab308' },
+  { name: '그린', value: '#22c55e' },
+  { name: '블루', value: '#3b82f6' },
+  { name: '퍼플', value: '#a855f7' },
+  { name: '차콜', value: '#27272a' },
+  { name: '화이트', value: '#ffffff' },
+];
+
 const FILTER_PRESETS: { id: PhotoFilter; name: string }[] = [
   { id: 'normal', name: '원본' },
   { id: 'grayscale', name: '감성 흑백' },
@@ -40,17 +72,32 @@ const FILTER_PRESETS: { id: PhotoFilter; name: string }[] = [
   { id: 'warm', name: '따뜻한 온기' },
 ];
 
-export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEditorProps) {
+export default function FrameEditor({ 
+  selectedPhotos, 
+  onBack, 
+  onReset,
+  initialLayout = '1x4',
+  initialThemeId = 'white',
+  initialFilter = 'normal'
+}: FrameEditorProps) {
   // Config state
-  const [layout, setLayout] = useState<FrameLayout>('1x4');
-  const [selectedTheme, setSelectedTheme] = useState<FrameTheme>(FRAME_THEMES[0]);
-  const [activeFilter, setActiveFilter] = useState<PhotoFilter>('normal');
+  const [layout, setLayout] = useState<FrameLayout>(initialLayout);
+  const [selectedTheme, setSelectedTheme] = useState<FrameTheme>(
+    FRAME_THEMES.find(t => t.id === initialThemeId) || FRAME_THEMES[0]
+  );
+  const [activeFilter, setActiveFilter] = useState<PhotoFilter>(initialFilter);
   const [signatureText, setSignatureText] = useState('우리들의 특별한 하루');
   const [showDate, setShowDate] = useState(true);
   
   // Stickers state
   const [stickers, setStickers] = useState<Sticker[]>([]);
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null);
+
+  // Custom accessory and text state
+  const [customText, setCustomText] = useState('');
+  const [textFont, setTextFont] = useState('Do Hyeon');
+  const [textColor, setTextColor] = useState('#ef4444');
+  const [activePropSubTab, setActivePropSubTab] = useState<'glasses' | 'hair' | 'ears' | 'fun'>('glasses');
 
   // Download & compilation state
   const [activeTab, setActiveTab] = useState<'style' | 'filter' | 'stickers'>('style');
@@ -77,14 +124,17 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
   }, []);
 
   // Add a sticker to the center of the frame
-  const handleAddSticker = (emoji: string) => {
+  const handleAddSticker = (type: 'emoji' | 'prop' | 'text', content: string, fontFamily?: string, color?: string) => {
     const newSticker: Sticker = {
       id: `sticker-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-      emoji,
-      x: 45 + (Math.random() * 10 - 5), // Centered with slight variance
-      y: 40 + (Math.random() * 10 - 5),
-      scale: 1.2,
-      rotation: Math.random() * 20 - 10 // Slight initial tilt
+      type,
+      content,
+      x: 40 + (Math.random() * 10 - 5), // Centered with slight variance
+      y: 35 + (Math.random() * 10 - 5),
+      scale: type === 'text' ? 1.5 : 1.2,
+      rotation: Math.random() * 20 - 10, // Slight initial tilt
+      fontFamily,
+      color
     };
     setStickers(prev => [...prev, newSticker]);
     setSelectedStickerId(newSticker.id);
@@ -317,7 +367,7 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
         }
       }
 
-      // Draw Stickers
+      // Draw Stickers (Emoji, Prop, Custom Text)
       stickers.forEach(sticker => {
         ctx.save();
         
@@ -329,11 +379,20 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
         ctx.rotate((sticker.rotation * Math.PI) / 180);
         
         // Font size proportional to canvas scale
-        const stickerSize = sticker.scale * 60;
-        ctx.font = `${stickerSize}px "Inter", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(sticker.emoji, 0, 0);
+        const stickerSize = sticker.scale * 55;
+        
+        if (sticker.type === 'text') {
+          ctx.fillStyle = sticker.color || '#ef4444';
+          ctx.font = `bold ${stickerSize * 0.8}px "${sticker.fontFamily || 'Do Hyeon'}", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sticker.content, 0, 0);
+        } else {
+          ctx.font = `${stickerSize}px "Inter", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sticker.content, 0, 0);
+        }
         
         ctx.restore();
       });
@@ -533,7 +592,7 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
           }
         }
 
-        // Draw Stickers
+        // Draw Stickers (Emoji, Prop, Custom Text)
         stickers.forEach(sticker => {
           ctx.save();
           const absX = (sticker.x / 100) * width;
@@ -542,11 +601,20 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
           ctx.translate(absX, absY);
           ctx.rotate((sticker.rotation * Math.PI) / 180);
           
-          const stickerSize = sticker.scale * 40;
-          ctx.font = `${stickerSize}px "Inter", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(sticker.emoji, 0, 0);
+          const stickerSize = sticker.scale * 36;
+          
+          if (sticker.type === 'text') {
+            ctx.fillStyle = sticker.color || '#ef4444';
+            ctx.font = `bold ${stickerSize * 0.8}px "${sticker.fontFamily || 'Do Hyeon'}", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(sticker.content, 0, 0);
+          } else {
+            ctx.font = `${stickerSize}px "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(sticker.content, 0, 0);
+          }
           
           ctx.restore();
         });
@@ -701,6 +769,17 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
             {/* Render absolute-positioned Stickers */}
             {stickers.map((sticker) => {
               const isSelected = selectedStickerId === sticker.id;
+              const isText = sticker.type === 'text';
+              
+              // Map font ID to loaded font css style
+              let appliedFontClass = 'font-sans';
+              if (sticker.fontFamily === 'Do Hyeon') appliedFontClass = 'font-dohyeon';
+              if (sticker.fontFamily === 'Gamja Flower') appliedFontClass = 'font-gamja';
+              if (sticker.fontFamily === 'Jua') appliedFontClass = 'font-jua';
+              if (sticker.fontFamily === 'Nanum Pen Script') appliedFontClass = 'font-nanumpen';
+              if (sticker.fontFamily === 'Nanum Gothic') appliedFontClass = 'font-nanumgothic';
+              if (sticker.fontFamily === 'Song Myung') appliedFontClass = 'font-songmyung';
+
               return (
                 <div
                   key={sticker.id}
@@ -711,19 +790,28 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
                     transform: `rotate(${sticker.rotation}deg) scale(${sticker.scale})`,
                     transformOrigin: 'center',
                     zIndex: 40,
-                    cursor: 'grab'
+                    cursor: 'grab',
+                    color: isText ? sticker.color : undefined
                   }}
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     handleStickerPointerDown(e, sticker.id);
                   }}
-                  className={`p-1.5 rounded-lg select-none transition-shadow ${
-                    isSelected ? 'ring-2 ring-rose-500 bg-white/70 shadow-lg backdrop-blur-xs' : 'hover:scale-105'
+                  className={`p-1.5 rounded-xl select-none transition-shadow ${
+                    isSelected 
+                      ? 'ring-2 ring-rose-500 bg-white/80 shadow-lg backdrop-blur-xs' 
+                      : 'hover:scale-105'
                   }`}
                 >
-                  <span className="text-3xl select-none block pointer-events-none">
-                    {sticker.emoji}
-                  </span>
+                  {isText ? (
+                    <span className={`text-sm md:text-base font-bold whitespace-nowrap block pointer-events-none ${appliedFontClass}`}>
+                      {sticker.content}
+                    </span>
+                  ) : (
+                    <span className="text-3xl select-none block pointer-events-none font-sans">
+                      {sticker.content}
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -964,11 +1052,160 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
                   exit={{ opacity: 0, x: -5 }}
                   className="space-y-6"
                 >
-                  {/* Custom Signature text */}
+                  {/* 1. 사진 위에 직접 글씨 쓰기 */}
+                  <div className="bg-zinc-50/50 p-4 rounded-2xl border border-zinc-200/80 space-y-4">
+                    <h3 className="font-bold text-zinc-800 text-sm flex items-center gap-1.5">
+                      <Type className="w-4.5 h-4.5 text-rose-500" />
+                      사진에 직접 글씨 쓰기 (텍스트 추가)
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      원하는 문구를 입력하고 폰트와 색상을 정해 스티커처럼 배치해보세요!
+                    </p>
+                    
+                    <div className="flex gap-2">
+                      <input
+                        id="input-custom-sticker-text"
+                        type="text"
+                        maxLength={18}
+                        value={customText}
+                        onChange={(e) => setCustomText(e.target.value)}
+                        placeholder="글씨를 입력하세요..."
+                        className="flex-1 px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium text-zinc-800"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && customText.trim()) {
+                            handleAddSticker('text', customText, textFont, textColor);
+                            setCustomText('');
+                          }
+                        }}
+                      />
+                      <button
+                        id="btn-add-custom-text-sticker"
+                        disabled={!customText.trim()}
+                        onClick={() => {
+                          handleAddSticker('text', customText, textFont, textColor);
+                          setCustomText('');
+                        }}
+                        className="px-4 py-2 bg-rose-500 hover:bg-rose-600 disabled:bg-zinc-200 disabled:text-zinc-400 text-white font-semibold text-xs rounded-xl transition-all shadow-xs shrink-0"
+                      >
+                        글씨 추가
+                      </button>
+                    </div>
+
+                    {/* Font Selection */}
+                    <div>
+                      <span className="text-[11px] font-bold text-zinc-400 block mb-2">폰트 선택</span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {TEXT_FONTS.map((font) => (
+                          <button
+                            id={`font-select-${font.id.replace(/\s+/g, '-')}`}
+                            key={font.id}
+                            onClick={() => setTextFont(font.id)}
+                            className={`px-2.5 py-1.5 border rounded-lg text-xs font-semibold transition-all text-center ${
+                              textFont === font.id 
+                                ? 'border-rose-500 bg-rose-50/50 text-rose-600' 
+                                : 'border-zinc-200 text-zinc-500 hover:bg-zinc-50'
+                            } ${font.class}`}
+                          >
+                            {font.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Color Selection */}
+                    <div>
+                      <span className="text-[11px] font-bold text-zinc-400 block mb-2">색상 선택</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {TEXT_COLORS.map((col) => (
+                          <button
+                            id={`color-select-${col.name}`}
+                            key={col.value}
+                            onClick={() => setTextColor(col.value)}
+                            style={{ backgroundColor: col.value }}
+                            title={col.name}
+                            className={`w-6 h-6 rounded-full border transition-all ${
+                              textColor === col.value 
+                                ? 'scale-115 ring-2 ring-zinc-500/30 border-zinc-900 shadow-sm' 
+                                : 'border-zinc-300 hover:scale-105'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2. 가상 소품 추가하기 (Virtual Props Categories) */}
+                  <div className="bg-zinc-50/50 p-4 rounded-2xl border border-zinc-200/80 space-y-3.5">
+                    <h3 className="font-bold text-zinc-800 text-sm flex items-center gap-1.5">
+                      <Sparkles className="w-4.5 h-4.5 text-amber-500" />
+                      인화 가상 소품 (액세서리 스티커)
+                    </h3>
+                    <p className="text-xs text-zinc-400">네컷 사진에 가상 소품을 얹어 개성 있게 인화해보세요!</p>
+
+                    {/* Sub tabs for accessories */}
+                    <div className="flex gap-1 border-b border-zinc-200/60 pb-1">
+                      {[
+                        { id: 'glasses', label: '👓 안경류' },
+                        { id: 'hair', label: '👑 머리띠' },
+                        { id: 'ears', label: '🐱 동물귀' },
+                        { id: 'fun', label: '🪄 소품' }
+                      ].map((subTab) => (
+                        <button
+                          id={`prop-tab-${subTab.id}`}
+                          key={subTab.id}
+                          onClick={() => setActivePropSubTab(subTab.id as any)}
+                          className={`flex-1 py-1 text-[11px] font-bold border-b-2 text-center transition-all ${
+                            activePropSubTab === subTab.id 
+                              ? 'border-amber-500 text-amber-600' 
+                              : 'border-transparent text-zinc-400 hover:text-zinc-600'
+                          }`}
+                        >
+                          {subTab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Category item list */}
+                    <div className="grid grid-cols-6 gap-2 bg-white/80 p-3 rounded-xl border border-zinc-200/60 min-h-[92px]">
+                      {VIRTUAL_PROPS[activePropSubTab].map((prop, idx) => (
+                        <button
+                          id={`prop-add-${activePropSubTab}-${idx}`}
+                          key={idx}
+                          onClick={() => handleAddSticker('prop', prop)}
+                          className="text-3xl p-1 hover:scale-125 transition-transform text-center font-sans"
+                        >
+                          {prop}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. 귀여운 이모지 데코 스티커 */}
                   <div>
+                    <h3 className="font-semibold text-zinc-800 text-sm mb-1.5 flex items-center gap-1.5">
+                      <Smile className="w-4 h-4 text-zinc-500" />
+                      귀여운 이모지 데코 스티커
+                    </h3>
+                    <p className="text-xs text-zinc-400 mb-3">포인트를 줄 수 있는 귀여운 스티커 목록입니다.</p>
+                    <div className="grid grid-cols-6 gap-3 bg-zinc-50 p-3.5 rounded-2xl border border-zinc-200">
+                      {STICKER_LIST.map((emoji, idx) => (
+                        <button
+                          id={`sticker-add-${idx}`}
+                          key={idx}
+                          onClick={() => handleAddSticker('emoji', emoji)}
+                          className="text-3xl p-1 hover:scale-125 transition-transform font-sans"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 4. 프레임 하단 문구 변경 */}
+                  <div className="border-t border-zinc-200/80 pt-4">
                     <h3 className="font-semibold text-zinc-800 text-sm mb-2.5 flex items-center gap-1.5">
                       <Type className="w-4 h-4 text-zinc-400" />
-                      프레임 하단 문구 변경
+                      프레임 하단 기본 문구 변경
                     </h3>
                     <input
                       id="input-signature-text"
@@ -992,27 +1229,6 @@ export default function FrameEditor({ selectedPhotos, onBack, onReset }: FrameEd
                         촬영한 날짜 표시하기 ({currentDateString})
                       </span>
                     </label>
-                  </div>
-
-                  {/* Add Emoji Stickers */}
-                  <div>
-                    <h3 className="font-semibold text-zinc-800 text-sm mb-1.5 flex items-center gap-1.5">
-                      <Smile className="w-4 h-4 text-zinc-400" />
-                      이모지 스티커 추가
-                    </h3>
-                    <p className="text-xs text-zinc-400 mb-3.5">스티커를 선택해 사진 위에 배치해보세요!</p>
-                    <div className="grid grid-cols-6 gap-3.5 bg-zinc-50 p-4 rounded-2xl border border-zinc-200">
-                      {STICKER_LIST.map((emoji, idx) => (
-                        <button
-                          id={`sticker-add-${idx}`}
-                          key={idx}
-                          onClick={() => handleAddSticker(emoji)}
-                          className="text-3xl p-1 hover:scale-125 transition-transform font-sans"
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
                   </div>
                 </motion.div>
               )}
