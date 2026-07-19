@@ -1,0 +1,6 @@
+{
+  "name": "인생네컷 포토부스 (Four-Cut Photo Booth)",
+  "description": "웹캠을 활용해 3초 타이머로 6장의 사진 및 3초의 움직임을 촬영한 후, 4장을 선택해 1x4 또는 2x2 그리드의 인생네컷 사진과 움직이는 네컷 동영상을 제작하고 다운로드할 수 있는 웹 포토부스 앱입니다.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
